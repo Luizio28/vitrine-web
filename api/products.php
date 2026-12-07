@@ -35,15 +35,78 @@ if (!$user || $user['role'] !== 'admin') {
 	exit;
 }
 
-$data = json_decode(file_get_contents('php://input'), true) ?: [];
+function handleUploadedProductImage(string $slugBase): ?string {
+	if (!isset($_FILES['imageFile']) || !is_array($_FILES['imageFile'])) {
+		return null;
+	}
+	$file = $_FILES['imageFile'];
+	if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+		return null;
+	}
+	if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+		throw new RuntimeException('Falha no envio do arquivo de imagem.');
+	}
+
+	$finfo = new finfo(FILEINFO_MIME_TYPE);
+	$mime = $finfo->file($file['tmp_name']);
+	$allowed = [
+		'image/jpeg' => 'jpg',
+		'image/png' => 'png',
+		'image/webp' => 'webp',
+		'image/gif' => 'gif'
+	];
+	if (!isset($allowed[$mime])) {
+		throw new RuntimeException('Formato de imagem inválido. Use JPG, PNG, WEBP ou GIF.');
+	}
+
+	$uploadDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'produtos';
+	if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true)) {
+		throw new RuntimeException('Não foi possível criar a pasta de imagens.');
+	}
+
+	$safeSlug = preg_replace('/[^a-z0-9-]+/', '-', strtolower($slugBase));
+	$safeSlug = trim($safeSlug, '-') ?: 'produto';
+	$filename = $safeSlug . '-' . substr(uniqid(), -5) . '.' . $allowed[$mime];
+	$destPath = $uploadDir . DIRECTORY_SEPARATOR . $filename;
+
+	if (!move_uploaded_file($file['tmp_name'], $destPath)) {
+		throw new RuntimeException('Não foi possível salvar a imagem no servidor.');
+	}
+
+	return '../img/produtos/' . $filename;
+}
+
+function parseCategories($raw): array {
+	if (is_array($raw)) {
+		$list = array_values(array_filter(array_map('trim', $raw), fn($v) => $v !== ''));
+		return count($list) > 0 ? $list : ['Outros'];
+	}
+	$str = trim((string) $raw);
+	if ($str === '') {
+		return ['Outros'];
+	}
+	$list = array_values(array_filter(array_map('trim', explode(',', $str)), fn($v) => $v !== ''));
+	return count($list) > 0 ? $list : ['Outros'];
+}
+
+$contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+if (stripos($contentType, 'application/json') !== false) {
+	$data = json_decode(file_get_contents('php://input'), true) ?: [];
+} else {
+	$data = $_POST;
+}
+
+if ($method === 'POST' && isset($data['_method']) && strtoupper((string) $data['_method']) === 'PUT') {
+	$method = 'PUT';
+}
 
 if ($method === 'POST') {
-	$title = trim($data['title'] ?? '');
+	$title = trim((string) ($data['title'] ?? ''));
 	$price = (float) ($data['price'] ?? 0);
 	$status = (($data['status'] ?? 'encomenda') === 'pronta') ? 'pronta' : 'encomenda';
 	$stock = max(0, (int) ($data['stock'] ?? 10));
-	$category = trim($data['category'] ?? 'Outros');
-	$image = trim($data['image'] ?? '../img/produtos/clickers-fofos.jpg');
+	$cats = parseCategories($data['categories'] ?? ($data['category'] ?? 'Outros'));
+	$image = trim((string) ($data['image'] ?? '../img/produtos/squirtle.jpg'));
 
 	if ($title === '' || $price <= 0) {
 		http_response_code(400);
@@ -51,9 +114,39 @@ if ($method === 'POST') {
 		exit;
 	}
 
-	$slug = preg_replace('/[^a-z0-9]+/', '-', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $title)));
-	$slug = trim($slug, '-') ?: 'peca';
-	$id = $slug . '-' . substr(uniqid(), -4);
+	$rawId = trim((string) ($data['id'] ?? ''));
+	if ($rawId !== '') {
+		$id = trim(preg_replace('/[^a-z0-9-]+/', '-', strtolower($rawId)), '-');
+	} else {
+		$slug = preg_replace('/[^a-z0-9]+/', '-', strtolower((string) iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $title)));
+		$slug = trim($slug, '-') ?: 'peca';
+		$id = $slug . '-' . substr(uniqid(), -4);
+	}
+
+	if ($id === '') {
+		http_response_code(400);
+		echo json_encode(['error' => 'ID do produto inválido.'], JSON_UNESCAPED_UNICODE);
+		exit;
+	}
+
+	try {
+		$uploadedPath = handleUploadedProductImage($id);
+		if ($uploadedPath !== null) {
+			$image = $uploadedPath;
+		}
+	} catch (Throwable $e) {
+		http_response_code(400);
+		echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+		exit;
+	}
+
+	$chk = $pdo->prepare("SELECT id FROM products WHERE id = :id");
+	$chk->execute([':id' => $id]);
+	if ($chk->fetch()) {
+		http_response_code(409);
+		echo json_encode(['error' => 'Já existe um produto com este ID.'], JSON_UNESCAPED_UNICODE);
+		exit;
+	}
 
 	$stmt = $pdo->prepare("
 		INSERT INTO products (id, title, price, status, categories_json, image, stock)
@@ -64,26 +157,41 @@ if ($method === 'POST') {
 		':title' => $title,
 		':price' => $price,
 		':status' => $status,
-		':categories_json' => json_encode([$category ?: 'Outros'], JSON_UNESCAPED_UNICODE),
-		':image' => $image,
+		':categories_json' => json_encode($cats, JSON_UNESCAPED_UNICODE),
+		':image' => $image !== '' ? $image : '../img/produtos/squirtle.jpg',
 		':stock' => $stock
 	]);
 
-	echo json_encode(['ok' => true, 'id' => $id], JSON_UNESCAPED_UNICODE);
+	echo json_encode(['ok' => true, 'id' => $id, 'image' => $image], JSON_UNESCAPED_UNICODE);
 	exit;
 }
 
 if ($method === 'PUT') {
-	$id = trim($data['id'] ?? '');
+	$id = trim((string) ($data['id'] ?? ''));
 	if ($id === '') {
 		http_response_code(400);
 		echo json_encode(['error' => 'ID do produto obrigatório.'], JSON_UNESCAPED_UNICODE);
 		exit;
 	}
 
+	try {
+		$uploadedPath = handleUploadedProductImage($id);
+		if ($uploadedPath !== null) {
+			$data['image'] = $uploadedPath;
+		}
+	} catch (Throwable $e) {
+		http_response_code(400);
+		echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+		exit;
+	}
+
 	$fields = [];
 	$params = [':id' => $id];
 
+	if (isset($data['title']) && trim((string) $data['title']) !== '') {
+		$fields[] = "title = :title";
+		$params[':title'] = trim((string) $data['title']);
+	}
 	if (isset($data['stock'])) {
 		$fields[] = "stock = :stock";
 		$params[':stock'] = max(0, (int) $data['stock']);
@@ -96,6 +204,14 @@ if ($method === 'PUT') {
 		$fields[] = "status = :status";
 		$params[':status'] = $data['status'];
 	}
+	if (isset($data['categories'])) {
+		$fields[] = "categories_json = :categories_json";
+		$params[':categories_json'] = json_encode(parseCategories($data['categories']), JSON_UNESCAPED_UNICODE);
+	}
+	if (isset($data['image']) && trim((string) $data['image']) !== '') {
+		$fields[] = "image = :image";
+		$params[':image'] = trim((string) $data['image']);
+	}
 
 	if (empty($fields)) {
 		http_response_code(400);
@@ -107,12 +223,12 @@ if ($method === 'PUT') {
 	$stmt = $pdo->prepare($sql);
 	$stmt->execute($params);
 
-	echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);
+	echo json_encode(['ok' => true, 'image' => $params[':image'] ?? null], JSON_UNESCAPED_UNICODE);
 	exit;
 }
 
 if ($method === 'DELETE') {
-	$id = trim($_GET['id'] ?? ($data['id'] ?? ''));
+	$id = trim((string) ($_GET['id'] ?? ($data['id'] ?? '')));
 	if ($id === '') {
 		http_response_code(400);
 		echo json_encode(['error' => 'ID do produto obrigatório.'], JSON_UNESCAPED_UNICODE);

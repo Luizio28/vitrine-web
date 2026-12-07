@@ -1,14 +1,14 @@
 const MAX_PRICE = 250;
 
 const CATEGORIES = {
-	'Chaveiro': '🔑',
-	'Decoração': '🏠',
-	'Feirinha': '🛍️',
-	'Magic': '🪄',
-	'Pokémon': '⚡',
-	'Religioso': '✝️',
-	'Setup': '🎮',
-	'Outros': '✨'
+	'Chaveiro': '',
+	'Decoração': '',
+	'Feirinha': '',
+	'Magic': '',
+	'Pokémon': '',
+	'Religioso': '',
+	'Setup': '',
+	'Outros': ''
 };
 
 const FILAMENT_COLORS = [
@@ -30,10 +30,10 @@ const STATUS_LABEL = {
 };
 
 const ORDER_STATUS_LABEL = {
-	processing: 'Processing',
-	dispatched: 'Dispatched',
-	finished: 'Finished',
-	canceled: 'Canceled'
+	processing: 'Em processamento',
+	dispatched: 'Enviado',
+	finished: 'Concluído',
+	canceled: 'Cancelado'
 };
 
 let PRODUCTS = [];
@@ -226,7 +226,7 @@ async function loadMyOrders() {
 			let items = [];
 			try { items = JSON.parse(o.items_json) || []; } catch {}
 			const summary = items.map(i => `${i.quantity}x ${i.title}${i.color ? ` (${i.color})` : ''}`).join(', ');
-			const statusText = ORDER_STATUS_LABEL[o.status] || o.status || 'processing';
+			const statusText = ORDER_STATUS_LABEL[o.status] || o.status || 'Em processamento';
 			return `
 				<div class="cart-item" style="flex-direction:column; gap:0.25rem;">
 					<div style="display:flex; justify-content:space-between; gap:0.5rem; flex-wrap:wrap;">
@@ -272,14 +272,14 @@ function initFilters() {
 	categoryFiltersContainer.innerHTML = categories.map(cat => `
 		<label class="checkbox-label">
 			<input type="checkbox" value="${cat}" class="cat-checkbox">
-			<span>${CATEGORIES[cat]} ${cat}</span>
+			<span>${CATEGORIES[cat] ? `${CATEGORIES[cat]} ` : ''}${cat}</span>
 			<span class="count">${counts[cat]}</span>
 		</label>
 	`).join('');
 
 	categoryStrip.innerHTML = `
 		<button type="button" class="chip active" data-cat="">Tudo</button>
-		${categories.map(cat => `<button type="button" class="chip" data-cat="${cat}">${CATEGORIES[cat]} ${cat}</button>`).join('')}
+		${categories.map(cat => `<button type="button" class="chip" data-cat="${cat}">${CATEGORIES[cat] ? `${CATEGORIES[cat]} ` : ''}${cat}</button>`).join('')}
 	`;
 }
 
@@ -372,7 +372,7 @@ function openProduct(productId) {
 
 	const cats = Array.isArray(product.categories) ? product.categories : ['Outros'];
 	modalProductTitle.textContent = product.title;
-	modalProductCategory.textContent = cats.map(cat => `${CATEGORIES[cat] || '✨'} ${cat}`).join(' · ');
+	modalProductCategory.textContent = cats.map(cat => CATEGORIES[cat] ? `${CATEGORIES[cat]} ${cat}` : cat).join(' · ');
 	modalPreviewImg.src = product.image;
 	modalPreviewImg.alt = product.title;
 

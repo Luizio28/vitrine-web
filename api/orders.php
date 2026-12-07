@@ -151,7 +151,7 @@ if ($method === 'PUT' || $method === 'PATCH') {
 
 	if ($orderId <= 0 || !in_array($status, $allowedStatuses, true)) {
 		http_response_code(400);
-		echo json_encode(['error' => 'Pedido ou status inválido. Use: processing, dispatched, finished, canceled.'], JSON_UNESCAPED_UNICODE);
+		echo json_encode(['error' => 'Pedido ou status inválido.'], JSON_UNESCAPED_UNICODE);
 		exit;
 	}
 

@@ -1,4 +1,15 @@
 const ORDER_STATUSES = ['processing', 'dispatched', 'finished', 'canceled'];
+const ORDER_STATUS_LABEL = {
+	processing: 'Em processamento',
+	dispatched: 'Enviado',
+	finished: 'Concluído',
+	canceled: 'Cancelado'
+};
+const USER_ROLE_LABEL = {
+	admin: 'Administrador',
+	customer: 'Cliente',
+	user: 'Cliente'
+};
 
 let currentUser = null;
 let products = [];
@@ -108,7 +119,7 @@ async function loadOrders() {
 		const currentStatus = ORDER_STATUSES.includes(o.status) ? o.status : 'processing';
 
 		const optionsHtml = ORDER_STATUSES.map(st =>
-			`<option value="${st}" ${st === currentStatus ? 'selected' : ''}>${st}</option>`
+			`<option value="${st}" ${st === currentStatus ? 'selected' : ''}>${ORDER_STATUS_LABEL[st] || st}</option>`
 		).join('');
 
 		return `
@@ -153,7 +164,7 @@ async function loadUsers() {
 			<td>${u.id}</td>
 			<td>${escapeHtml(u.name)}</td>
 			<td>${escapeHtml(u.email)}</td>
-			<td><span class="badge ${u.role === 'admin' ? 'badge-warn' : 'badge-ok'}">${escapeHtml(u.role)}</span></td>
+			<td><span class="badge ${u.role === 'admin' ? 'badge-warn' : 'badge-ok'}">${escapeHtml(USER_ROLE_LABEL[u.role] || u.role)}</span></td>
 			<td><span class="muted">${escapeHtml(u.created_at)}</span></td>
 		</tr>
 	`).join('');
@@ -170,6 +181,22 @@ function bindEvents() {
 		window.location.href = '../login/';
 	});
 
+	function setImagePreview(src, label) {
+		const fallback = '../img/produtos/squirtle.jpg';
+		const cleanSrc = src || fallback;
+		$('prodImage').value = cleanSrc;
+		$('prodImagePreview').src = cleanSrc;
+		$('prodImageName').textContent = label || cleanSrc;
+	}
+
+	$('prodImageFile').addEventListener('change', (e) => {
+		const file = e.target.files && e.target.files[0];
+		if (!file) return;
+		const objectUrl = URL.createObjectURL(file);
+		$('prodImagePreview').src = objectUrl;
+		$('prodImageName').textContent = file.name;
+	});
+
 	$('resetFormBtn').addEventListener('click', () => {
 		$('editingId').value = '';
 		$('prodId').disabled = false;
@@ -178,7 +205,8 @@ function bindEvents() {
 		$('prodPrice').value = '';
 		$('prodStock').value = '10';
 		$('prodStatus').value = 'encomenda';
-		$('prodImage').value = '../img/produtos/squirtle.jpg';
+		$('prodImageFile').value = '';
+		setImagePreview('../img/produtos/squirtle.jpg');
 		$('prodCategories').value = 'Outros';
 		$('formHeading').textContent = 'Novo produto';
 	});
@@ -186,24 +214,33 @@ function bindEvents() {
 	$('productForm').addEventListener('submit', async (e) => {
 		e.preventDefault();
 		const editingId = $('editingId').value.trim();
-		const payload = {
-			id: editingId || $('prodId').value.trim(),
-			title: $('prodTitle').value.trim(),
-			price: parseFloat($('prodPrice').value),
-			stock: parseInt($('prodStock').value, 10),
-			status: $('prodStatus').value,
-			image: $('prodImage').value.trim(),
-			categories: $('prodCategories').value.split(',').map(s => s.trim()).filter(Boolean)
-		};
+		const fileInput = $('prodImageFile');
+		const file = fileInput.files && fileInput.files[0];
 
-		const method = editingId ? 'PUT' : 'POST';
+		const formData = new FormData();
+		formData.append('id', editingId || $('prodId').value.trim());
+		formData.append('title', $('prodTitle').value.trim());
+		formData.append('price', String(parseFloat($('prodPrice').value)));
+		formData.append('stock', String(parseInt($('prodStock').value, 10)));
+		formData.append('status', $('prodStatus').value);
+		formData.append('image', $('prodImage').value.trim());
+		formData.append('categories', $('prodCategories').value.trim());
+		if (editingId) {
+			formData.append('_method', 'PUT');
+		}
+		if (file) {
+			formData.append('imageFile', file);
+		}
+
 		const res = await fetch('../api/products.php', {
-			method,
-			headers: { 'Content-Type': 'application/json' },
+			method: 'POST',
 			credentials: 'same-origin',
-			body: JSON.stringify(payload)
+			body: formData
 		});
-		const data = await res.json();
+		const text = await res.text();
+		let data = {};
+		try { data = JSON.parse(text); } catch { data = { error: text }; }
+
 		if (!res.ok) {
 			showToast(data.error || 'Erro ao salvar produto');
 			return;
@@ -227,7 +264,8 @@ function bindEvents() {
 			$('prodPrice').value = p.price;
 			$('prodStock').value = p.stock;
 			$('prodStatus').value = p.status;
-			$('prodImage').value = p.image;
+			$('prodImageFile').value = '';
+			setImagePreview(p.image);
 			$('prodCategories').value = (p.categories || []).join(', ');
 			$('formHeading').textContent = `Editando: ${p.title}`;
 			window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -265,7 +303,7 @@ function bindEvents() {
 			await loadOrders();
 			return;
 		}
-		showToast(`Pedido #${orderId} atualizado para "${status}"`);
+		showToast(`Pedido #${orderId} atualizado para "${ORDER_STATUS_LABEL[status] || status}"`);
 	});
 }
 

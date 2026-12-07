@@ -141,8 +141,13 @@
 							</select>
 						</div>
 						<div class="form-group">
-							<label for="prodImage">Caminho da imagem</label>
-							<input type="text" id="prodImage" class="form-control" value="../img/produtos/squirtle.jpg" required>
+							<label for="prodImageFile">Imagem do produto</label>
+							<input type="file" id="prodImageFile" class="form-control" accept="image/jpeg,image/png,image/webp,image/gif">
+							<input type="hidden" id="prodImage" value="../img/produtos/squirtle.jpg">
+							<div style="display:flex; align-items:center; gap:0.65rem; margin-top:0.45rem;">
+								<img id="prodImagePreview" src="../img/produtos/squirtle.jpg" alt="Pré-visualização" style="width:44px; height:44px; object-fit:cover; border-radius:8px; border:1px solid var(--border); background:var(--panel-2);">
+								<span class="muted" id="prodImageName" style="font-size:0.82rem; word-break:break-all;">../img/produtos/squirtle.jpg</span>
+							</div>
 						</div>
 					</div>
 					<div class="form-group">
@@ -209,7 +214,7 @@
 							<tr>
 								<th>ID</th>
 								<th>Nome</th>
-								<th>Email / Usuário</th>
+								<th>E-mail / Usuário</th>
 								<th>Papel</th>
 								<th>Criado em</th>
 							</tr>
