@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="theme-color" content="#0d0b17">
+	<link rel="icon" type="image/svg+xml" href="../img/logo-euna3d.svg">
+	<link rel="stylesheet" href="../style.css">
+	<title>Entrar · Euna3D</title>
+</head>
+<body>
+	<header class="site-header">
+		<div class="container nav-wrapper">
+			<a href="../catalog/" class="brand-logo" aria-label="Euna3D - catálogo">
+				<img src="../img/logo-euna3d.svg" alt="" width="40" height="40">
+				<span>Euna<span class="gradient-text">3D</span></span>
+			</a>
+			<div style="display:flex; gap:0.6rem; align-items:center;">
+				<a href="../catalog/" class="btn btn-secondary btn-sm">Catálogo</a>
+				<a href="../admin/" class="btn btn-outline btn-sm" id="adminHeaderLink" hidden>Painel Admin</a>
+			</div>
+		</div>
+	</header>
+
+	<main class="container" style="padding: 3rem 1.5rem; flex: 1; max-width: 920px;">
+		<p class="eyebrow">Acesso à plataforma</p>
+		<h1 style="font-size: 2rem; font-weight: 900; margin-bottom: 0.5rem;">Entrar ou <span class="gradient-text">criar conta</span></h1>
+		<p class="muted">Admin padrão: usuário/e-mail <strong>admin</strong> e senha <strong>admin</strong> (criptografia SHA-256). Compradores podem entrar ou criar conta para salvar carrinho e registrar pedidos.</p>
+
+		<div id="sessionBanner" class="product-card" style="padding: 1rem 1.25rem; margin-bottom: 1.5rem;" hidden>
+			<div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+				<div>
+					<span class="card-category" id="sessionRoleLabel"></span>
+					<div id="sessionUserText" style="font-weight:700;"></div>
+				</div>
+				<div style="display:flex; gap:0.5rem;">
+					<a href="../catalog/" class="btn btn-primary btn-sm">Ir ao catálogo</a>
+					<a href="../admin/" class="btn btn-outline btn-sm" id="sessionAdminBtn" hidden>Ir ao admin</a>
+					<button type="button" class="btn btn-secondary btn-sm" id="logoutBtn">Sair</button>
+				</div>
+			</div>
+		</div>
+
+		<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+			<section class="product-card" style="padding: 1.75rem;">
+				<span class="card-category">Login</span>
+				<h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 1rem;">Acessar conta</h2>
+				<form id="loginForm">
+					<div class="form-group">
+						<label for="loginEmail">E-mail ou usuário</label>
+						<input type="text" id="loginEmail" class="form-control" required placeholder="admin ou seu@email.com">
+					</div>
+					<div class="form-group">
+						<label for="loginPassword">Senha</label>
+						<input type="password" id="loginPassword" class="form-control" required placeholder="••••••••">
+					</div>
+					<button type="submit" class="btn btn-primary btn-block">Entrar</button>
+				</form>
+			</section>
+
+			<section class="product-card" style="padding: 1.75rem;">
+				<span class="card-category">Novo comprador</span>
+				<h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 1rem;">Criar conta de cliente</h2>
+				<form id="registerForm">
+					<div class="form-group">
+						<label for="regName">Seu nome</label>
+						<input type="text" id="regName" class="form-control" required placeholder="Ex.: João Silva">
+					</div>
+					<div class="form-group">
+						<label for="regEmail">E-mail</label>
+						<input type="email" id="regEmail" class="form-control" required placeholder="joao@email.com">
+					</div>
+					<div class="form-group">
+						<label for="regPassword">Senha</label>
+						<input type="password" id="regPassword" class="form-control" required minlength="4" placeholder="Mínimo 4 caracteres">
+					</div>
+					<button type="submit" class="btn btn-secondary btn-block">Cadastrar comprador</button>
+				</form>
+			</section>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<div class="container footer-inner">
+			<div class="footer-brand">
+				<img src="../img/logo-euna3d.svg" alt="" width="36" height="36">
+				<div>
+					<strong>Euna3D · Impressão 3D</strong>
+					<p>Autenticação via cookie HTTP + SQLite + SHA-256.</p>
+				</div>
+			</div>
+			<div class="footer-links">
+				<a href="../catalog/">Catálogo</a>
+				<a href="../admin/">Admin</a>
+			</div>
+		</div>
+	</footer>
+
+	<div class="toast-container" id="toastContainer" aria-live="polite"></div>
+	<script src="login.js"></script>
+</body>
+</html>
