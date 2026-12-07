@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Euna3D · Painel Admin</title>
+	<style>
+		:root {
+			--bg: #0d0b17;
+			--panel: #171426;
+			--panel-2: #1f1b33;
+			--text: #f5f3ff;
+			--muted: #a8a2c2;
+			--accent: #a855f7;
+			--accent-2: #ec4899;
+			--border: rgba(255, 255, 255, 0.1);
+			--danger: #ef4444;
+			--ok: #22c55e;
+		}
+		* { box-sizing: border-box; margin: 0; padding: 0; }
+		body {
+			font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+			background: var(--bg);
+			color: var(--text);
+			line-height: 1.5;
+			min-height: 100vh;
+		}
+		a { color: #c084fc; text-decoration: none; }
+		a:hover { text-decoration: underline; }
+		.container { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+		header.topbar {
+			display: flex; align-items: center; justify-content: space-between;
+			gap: 1rem; flex-wrap: wrap; padding-bottom: 1.25rem;
+			border-bottom: 1px solid var(--border); margin-bottom: 1.5rem;
+		}
+		.brand { font-size: 1.35rem; font-weight: 800; }
+		.brand span { color: var(--accent); }
+		.nav-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+		.btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+			padding: 0.5rem 0.95rem; border-radius: 8px; border: 1px solid var(--border);
+			background: var(--panel-2); color: var(--text); font-weight: 600; font-size: 0.9rem;
+			cursor: pointer;
+		}
+		.btn:hover { filter: brightness(1.08); text-decoration: none; }
+		.btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: none; color: #fff; }
+		.btn-danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+		.btn-sm { padding: 0.35rem 0.65rem; font-size: 0.82rem; }
+		.card {
+			background: var(--panel); border: 1px solid var(--border);
+			border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem;
+		}
+		.card-head {
+			display: flex; align-items: center; justify-content: space-between;
+			gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;
+		}
+		.muted { color: var(--muted); font-size: 0.9rem; }
+		.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.9rem; }
+		.form-group { margin-bottom: 0.85rem; }
+		.form-group label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; }
+		.form-control {
+			width: 100%; padding: 0.55rem 0.7rem; border-radius: 8px;
+			border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+			font-size: 0.92rem;
+		}
+		.table-wrap { overflow-x: auto; }
+		table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+		th, td {
+			text-align: left; padding: 0.7rem 0.6rem;
+			border-bottom: 1px solid var(--border); vertical-align: top;
+		}
+		th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+		.badge {
+			display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px;
+			font-size: 0.78rem; font-weight: 700; background: var(--panel-2); color: var(--text);
+		}
+		.badge-ok { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+		.badge-warn { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
+		.table-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+		.toast-box {
+			position: fixed; right: 1rem; bottom: 1rem; z-index: 999;
+			display: flex; flex-direction: column; gap: 0.5rem;
+		}
+		.toast {
+			background: var(--panel-2); border: 1px solid var(--accent);
+			color: var(--text); padding: 0.65rem 1rem; border-radius: 8px;
+			box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45); font-size: 0.9rem;
+		}
+	</style>
+</head>
+<body>
+	<div class="container">
+		<header class="topbar">
+			<div>
+				<div class="brand">Euna<span>3D</span> · Admin</div>
+				<div class="muted" id="adminUserInfo">Verificando sessão...</div>
+			</div>
+			<div class="nav-actions">
+				<a href="../catalog/" class="btn btn-sm">Catálogo</a>
+				<a href="../login/" class="btn btn-sm">Login</a>
+				<button type="button" class="btn btn-danger btn-sm" id="logoutBtn">Sair</button>
+			</div>
+		</header>
+
+		<div class="card" id="adminGate" hidden>
+			<h2>Acesso restrito</h2>
+			<p class="muted" style="margin:0.5rem 0 1rem;">Você precisa estar autenticado como administrador para acessar este painel.</p>
+			<a href="../login/" class="btn btn-primary">Ir para login</a>
+		</div>
+
+		<main id="adminPanel" hidden>
+			<section class="card">
+				<div class="card-head">
+					<h2 id="formHeading">Novo produto</h2>
+					<button type="button" class="btn btn-sm" id="resetFormBtn">Limpar formulário</button>
+				</div>
+				<form id="productForm">
+					<input type="hidden" id="editingId">
+					<div class="grid-2">
+						<div class="form-group">
+							<label for="prodId">ID (slug)</label>
+							<input type="text" id="prodId" class="form-control" required placeholder="ex.: chaveiro-dragao">
+						</div>
+						<div class="form-group">
+							<label for="prodTitle">Título</label>
+							<input type="text" id="prodTitle" class="form-control" required placeholder="Nome da peça">
+						</div>
+						<div class="form-group">
+							<label for="prodPrice">Preço (R$)</label>
+							<input type="number" id="prodPrice" class="form-control" step="0.01" min="0" required>
+						</div>
+						<div class="form-group">
+							<label for="prodStock">Estoque</label>
+							<input type="number" id="prodStock" class="form-control" min="0" value="10" required>
+						</div>
+						<div class="form-group">
+							<label for="prodStatus">Disponibilidade</label>
+							<select id="prodStatus" class="form-control">
+								<option value="encomenda">Sob encomenda</option>
+								<option value="pronta">Pronta entrega</option>
+							</select>
+						</div>
+						<div class="form-group">
+							<label for="prodImageFile">Imagem do produto</label>
+							<input type="file" id="prodImageFile" class="form-control" accept="image/jpeg,image/png,image/webp,image/gif">
+							<input type="hidden" id="prodImage" value="../img/produtos/squirtle.jpg">
+							<div style="display:flex; align-items:center; gap:0.65rem; margin-top:0.45rem;">
+								<img id="prodImagePreview" src="../img/produtos/squirtle.jpg" alt="Pré-visualização" style="width:44px; height:44px; object-fit:cover; border-radius:8px; border:1px solid var(--border); background:var(--panel-2);">
+								<span class="muted" id="prodImageName" style="font-size:0.82rem; word-break:break-all;">../img/produtos/squirtle.jpg</span>
+							</div>
+						</div>
+					</div>
+					<div class="form-group">
+						<label for="prodCategories">Categorias (separadas por vírgula)</label>
+						<input type="text" id="prodCategories" class="form-control" value="Outros" required>
+					</div>
+					<button type="submit" class="btn btn-primary">Salvar produto</button>
+				</form>
+			</section>
+
+			<section class="card">
+				<div class="card-head">
+					<h2>Produtos</h2>
+					<span class="muted" id="productsCount">0 produtos</span>
+				</div>
+				<div class="table-wrap">
+					<table>
+						<thead>
+							<tr>
+								<th>Produto</th>
+								<th>Categorias</th>
+								<th>Preço</th>
+								<th>Tipo</th>
+								<th>Estoque</th>
+								<th>Ações</th>
+							</tr>
+						</thead>
+						<tbody id="productsTableBody"></tbody>
+					</table>
+				</div>
+			</section>
+
+			<section class="card">
+				<div class="card-head">
+					<h2>Pedidos</h2>
+					<span class="muted" id="ordersCount">0 pedidos</span>
+				</div>
+				<div class="table-wrap">
+					<table>
+						<thead>
+							<tr>
+								<th>ID</th>
+								<th>Cliente</th>
+								<th>Recebimento / Endereço</th>
+								<th>Itens / Obs.</th>
+								<th>Total</th>
+								<th>Status</th>
+								<th>Data</th>
+							</tr>
+						</thead>
+						<tbody id="ordersTableBody"></tbody>
+					</table>
+				</div>
+			</section>
+
+			<section class="card">
+				<div class="card-head">
+					<h2>Usuários</h2>
+					<span class="muted" id="usersCount">0 usuários</span>
+				</div>
+				<div class="table-wrap">
+					<table>
+						<thead>
+							<tr>
+								<th>ID</th>
+								<th>Nome</th>
+								<th>E-mail / Usuário</th>
+								<th>Papel</th>
+								<th>Criado em</th>
+							</tr>
+						</thead>
+						<tbody id="usersTableBody"></tbody>
+					</table>
+				</div>
+			</section>
+		</main>
+	</div>
+
+	<div class="toast-box" id="toastContainer"></div>
+	<script src="admin.js"></script>
+</body>
+</html>
